@@ -1,4 +1,5 @@
 import type { Column } from '@tanstack/vue-table';
+import type { MaybeComputedElementRef } from '@vueuse/core';
 import type { ComponentPublicInstance, MaybeRefOrGetter, StyleValue } from 'vue';
 import type { KitFeatures, KitTable } from '../core/features';
 import { useElementSize } from '@vueuse/core';
@@ -16,25 +17,36 @@ export const [injectDataTableColumnPinning, provideDataTableColumnPinning] = cre
 	setColumnWidth: (columnId: string, width: number) => void;
 }>('DataTable');
 
+const userPinnedShareOfTableWidth = 0.5;
+
 export function useColumnPinning<TData extends object>(
 	table: MaybeRefOrGetter<KitTable<TData>>,
 	fixedColumnWidth: (columnId: string) => number | undefined,
+	tableContainer: MaybeComputedElementRef,
 ) {
 	const columnWidths = ref<Record<string, number>>({});
 
-	const startPinnedColumnIds = computed(() => toValue(table).getStartVisibleLeafColumns().map(column => column.id));
+	const { width: tableWidth } = useElementSize(tableContainer, undefined, { box: 'border-box' });
 
 	const startOffsets = computed(() => {
 		const offsets = new Map<string, number>();
+		const maxOffset = tableWidth.value > 0 ? tableWidth.value * userPinnedShareOfTableWidth : Infinity;
 		let offset = 0;
 
-		for (const columnId of startPinnedColumnIds.value) {
-			offsets.set(columnId, offset);
-			offset += fixedColumnWidth(columnId) ?? columnWidths.value[columnId] ?? 0;
+		for (const column of toValue(table).getStartVisibleLeafColumns()) {
+			const width = fixedColumnWidth(column.id) ?? columnWidths.value[column.id] ?? 0;
+
+			if (column.getCanPin() && offset + width > maxOffset)
+				break;
+
+			offsets.set(column.id, offset);
+			offset += width;
 		}
 
 		return offsets;
 	});
+
+	const lastStickyColumnId = computed(() => [...startOffsets.value.keys()].at(-1));
 
 	function pinnedCellAttrs(columnIds: readonly string[]): PinnedCellAttrs | undefined {
 		const [firstColumnId] = columnIds;
@@ -45,7 +57,7 @@ export function useColumnPinning<TData extends object>(
 
 		return {
 			'data-pinned': '',
-			'data-pinned-edge': columnIds.at(-1) === startPinnedColumnIds.value.at(-1) ? '' : undefined,
+			'data-pinned-edge': columnIds.at(-1) === lastStickyColumnId.value ? '' : undefined,
 			'style': { insetInlineStart: `${offset}px` },
 		};
 	}

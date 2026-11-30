@@ -66,11 +66,11 @@ onBeforeUnmount(() => {
 
 const { enabled: resizable, columns: sizedColumns, tableAttrs, fixedColumnWidth } = useColumnSizing(kitTable);
 
-useColumnPinning(kitTable, fixedColumnWidth);
+const scrollTable = useTemplateRef('scrollTable');
+
+useColumnPinning(kitTable, fixedColumnWidth, scrollTable);
 useColumnReorder(kitTable);
 useRowPinning();
-
-const scrollTable = useTemplateRef('scrollTable');
 
 useInfiniteScroll(
 	() => unrefElement(scrollTable),

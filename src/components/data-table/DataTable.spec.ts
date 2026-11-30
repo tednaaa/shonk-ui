@@ -326,12 +326,13 @@ describe('dataTable', () => {
 
 	describe('column pinning', () => {
 		const headerWidths: Record<string, number> = { Name: 120, Code: 64 };
+		let tableWidth = 0;
 
 		class BorderBoxResizeObserver implements ResizeObserver {
 			constructor(private readonly callback: ResizeObserverCallback) {}
 
 			observe(target: Element) {
-				const inlineSize = headerWidths[target.textContent.trim()] ?? 0;
+				const inlineSize = target.matches('[data-slot="table-container"]') ? tableWidth : headerWidths[target.textContent.trim()] ?? 0;
 
 				this.callback([{
 					target,
@@ -354,6 +355,7 @@ describe('dataTable', () => {
 		];
 
 		beforeEach(() => {
+			tableWidth = 0;
 			vi.stubGlobal('ResizeObserver', BorderBoxResizeObserver);
 		});
 
@@ -491,6 +493,16 @@ describe('dataTable', () => {
 
 				return { wrapper, columnPinning };
 			}
+
+			it('should keep sticky only the columns pinned from their header that fit in half of the table width', async () => {
+				tableWidth = 300;
+				const { wrapper } = await mountWithUserPins();
+
+				expect(headers(wrapper)).toEqual(['Name', 'Age', 'Code']);
+				expect(wrapper.findAll('th').map(isPinned)).toEqual([true, true, false]);
+				expect(isPinnedEdge(wrapper.getElementByText('th', 'Age'))).toBe(true);
+				expect(pinButton(wrapper, 'Code').attributes('aria-pressed')).toBe('true');
+			});
 
 			it('should let only the columns pinned from their header be dragged', async () => {
 				const { wrapper, columnPinning } = await mountWithUserPins();
