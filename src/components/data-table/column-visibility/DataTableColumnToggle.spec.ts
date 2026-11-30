@@ -26,14 +26,22 @@ const columns: DataTableColumn<Employee>[] = [
 
 enableAutoUnmount(afterEach);
 
-function mountToggle(visibility: DataTableColumnVisibilityState = {}, toggle = '<DataTableColumnToggle v-model:open="open" :table="table" />') {
+function mountToggle(
+	visibility: DataTableColumnVisibilityState = {},
+	toggle = '<DataTableColumnToggle v-model:open="open" :table="table" />',
+	{ pinnable = false, tableColumns = columns }: { pinnable?: boolean; tableColumns?: DataTableColumn<Employee>[] } = {},
+) {
 	const columnVisibility = ref(visibility);
+	const columnPinning = ref<string[]>([]);
 	const open = ref(false);
 
 	const Host = defineComponent({
 		components: { DataTable, DataTableColumnToggle },
 		setup() {
-			return { table: useDataTable({ data: employees, columns, getRowId: employee => employee.id, columnVisibility }), open };
+			return {
+				table: useDataTable({ data: employees, columns: tableColumns, getRowId: employee => employee.id, columnVisibility, pinnable, columnPinning }),
+				open,
+			};
 		},
 		template: `
       <div>
@@ -45,7 +53,7 @@ function mountToggle(visibility: DataTableColumnVisibilityState = {}, toggle = '
 
 	const wrapper = mount(Host, { attachTo: document.body });
 
-	return { wrapper, columnVisibility, open };
+	return { wrapper, columnVisibility, columnPinning, open };
 }
 
 type Wrapper = ReturnType<typeof mountToggle>['wrapper'];
@@ -67,6 +75,10 @@ function fieldLabels() {
 
 function field(label: string) {
 	return body.getElementByText('[data-slot="command-item"]', label);
+}
+
+function pinButton(label: string) {
+	return field(label).get(`button[aria-label="Pin column ${label}"]`);
 }
 
 function headers(wrapper: Wrapper) {
@@ -216,5 +228,67 @@ describe('dataTableColumnToggle', () => {
 
 		expect(columnVisibility.value).toMatchObject({ age: true, phone: true });
 		expect(field('Phone').attributes('data-disabled')).toBeUndefined();
+	});
+
+	describe('pinnable', () => {
+		it('should pin a column from its field without hiding it and move it to the top', async () => {
+			const { wrapper, columnVisibility, columnPinning } = mountToggle({}, undefined, { pinnable: true });
+
+			await openToggle(wrapper);
+			await pinButton('Phone').trigger('click');
+
+			expect(columnPinning.value).toEqual(['phone']);
+			expect(columnVisibility.value).not.toMatchObject({ phone: false });
+			expect(pinButton('Phone').attributes('aria-pressed')).toBe('true');
+			expect(fieldLabels()).toEqual(['Phone', 'Age', 'City of residence']);
+
+			await pinButton('Phone').trigger('click');
+
+			expect(columnPinning.value).toEqual([]);
+			expect(fieldLabels()).toEqual(['Age', 'City of residence', 'Phone']);
+		});
+
+		it('should keep the list scrolled where it was when a column gets pinned', async () => {
+			const { wrapper } = mountToggle({}, undefined, { pinnable: true });
+
+			await openToggle(wrapper);
+			vi.mocked(Element.prototype.scrollIntoView).mockClear();
+			await pinButton('Phone').trigger('click');
+			await flushPromises();
+
+			expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+		});
+
+		it('should show a hidden column when it gets pinned', async () => {
+			const { wrapper, columnVisibility, columnPinning } = mountToggle({ age: false }, undefined, { pinnable: true });
+
+			await openToggle(wrapper);
+			await pinButton('Age').trigger('click');
+
+			expect(columnPinning.value).toEqual(['age']);
+			expect(columnVisibility.value).toMatchObject({ age: true });
+			expect(headers(wrapper)).toContain('Age');
+		});
+
+		it('should list a column pinned in its definition first with a pin that cannot be undone', async () => {
+			const { wrapper } = mountToggle({}, undefined, {
+				pinnable: true,
+				tableColumns: columns.map(column => ('accessorKey' in column && column.accessorKey === 'phone' ? { ...column, pinned: true } : column)),
+			});
+
+			await openToggle(wrapper);
+
+			expect(fieldLabels()).toEqual(['Phone', 'Age', 'City of residence']);
+			expect(pinButton('Phone').attributes('aria-pressed')).toBe('true');
+			expect(pinButton('Phone').attributes('disabled')).toBeDefined();
+		});
+
+		it('should offer no pin in the fields of a table that is not pinnable', async () => {
+			const { wrapper } = mountToggle();
+
+			await openToggle(wrapper);
+
+			expect(field('Age').find('button[aria-label="Pin column Age"]').exists()).toBe(false);
+		});
 	});
 });

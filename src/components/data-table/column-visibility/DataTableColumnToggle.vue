@@ -10,10 +10,11 @@ import { computed } from 'vue';
 import { useLocale } from '@/locales';
 import { Button } from '../../button';
 import { Checkbox } from '../../checkbox';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../../command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '../../command';
 import { Popover, PopoverContent, PopoverTrigger } from '../../popover';
 import { useCardFields } from '../cards/useCardFields';
 import { unwrapCards, unwrapDataTable } from '../core/instance';
+import DataTablePinColumnButton from '../pinning/DataTablePinColumnButton.vue';
 
 const props = withDefaults(defineProps<{
 	table: DataTableInstance<TData>;
@@ -43,9 +44,28 @@ const hideableColumns = computed(() => (cardsMode.value
 	? cardFields.fieldColumns.value
 	: kitTable.value.getAllLeafColumns().filter(column => column.getCanHide())));
 
-const visibleColumnIds = computed(() => (cardsMode.value
-	? cardFields.selectedIds.value
-	: hideableColumns.value.filter(column => column.getIsVisible()).map(column => column.id)));
+const visibleColumnIds = computed<string[]>((previousIds) => {
+	const ids = cardsMode.value
+		? cardFields.selectedIds.value
+		: hideableColumns.value.filter(column => column.getIsVisible()).map(column => column.id);
+
+	return previousIds?.length === ids.length && ids.every(id => previousIds.includes(id)) ? previousIds : ids;
+});
+
+const pinnable = computed(() => !cardsMode.value && (kitTable.value.options.enableColumnPinning ?? false));
+
+const columnGroups = computed(() => {
+	const pinnedIds = pinnable.value ? kitTable.value.atoms.columnPinning.get().start : [];
+	const pinnedColumns = pinnedIds
+		.map(id => hideableColumns.value.find(column => column.id === id))
+		.filter(column => column !== undefined);
+	const otherColumns = hideableColumns.value.filter(column => !pinnedIds.includes(column.id));
+
+	return [
+		{ id: 'pinned', heading: locale.value.dataTable.columnTogglePinnedHeading, columns: pinnedColumns },
+		{ id: 'other', heading: undefined, columns: otherColumns },
+	].filter(group => group.columns.length > 0);
+});
 
 const allColumnsVisible = computed(() => visibleColumnIds.value.length === hideableColumns.value.length);
 
@@ -105,22 +125,34 @@ function toggleAllColumns() {
 				<CommandInput :placeholder="locale.dataTable.columnToggleSearchPlaceholder" />
 				<CommandList>
 					<CommandEmpty>{{ locale.dataTable.columnToggleEmptyText }}</CommandEmpty>
-					<CommandGroup>
-						<CommandItem
-							v-for="column in hideableColumns"
-							:key="column.id"
-							:value="column.id"
-							:disabled="isLastVisibleColumn(column)"
-						>
-							<Checkbox
-								:model-value="isColumnVisible(column)"
-								tabindex="-1"
-								aria-hidden="true"
-								class="pointer-events-none"
-							/>
-							{{ columnLabel(column) }}
-						</CommandItem>
-					</CommandGroup>
+					<template v-for="(group, index) in columnGroups" :key="group.id">
+						<CommandSeparator v-if="index > 0" class="[&:has(+[hidden])]:hidden [[hidden]+&]:hidden" />
+						<CommandGroup :heading="group.heading">
+							<CommandItem
+								v-for="column in group.columns"
+								:key="column.id"
+								:value="column.id"
+								:disabled="isLastVisibleColumn(column)"
+								class="group/column-item"
+							>
+								<Checkbox
+									:model-value="isColumnVisible(column)"
+									tabindex="-1"
+									aria-hidden="true"
+									class="pointer-events-none"
+								/>
+								<span class="flex-1">{{ columnLabel(column) }}</span>
+								<DataTablePinColumnButton
+									v-if="pinnable"
+									:column="column"
+									:label="columnLabel(column)"
+									tabindex="-1"
+									class="pointer-events-auto group-data-highlighted/column-item:opacity-100"
+									@click.stop
+								/>
+							</CommandItem>
+						</CommandGroup>
+					</template>
 				</CommandList>
 			</Command>
 

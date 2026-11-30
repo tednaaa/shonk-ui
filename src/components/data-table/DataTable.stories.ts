@@ -20,6 +20,8 @@ import DataTableInfiniteLoading from './_examples/DataTableInfiniteLoading.vue';
 import dataTableInfiniteLoadingSource from './_examples/DataTableInfiniteLoading.vue?raw';
 import DataTableLoading from './_examples/DataTableLoading.vue';
 import dataTableLoadingSource from './_examples/DataTableLoading.vue?raw';
+import DataTableManyColumns from './_examples/DataTableManyColumns.vue';
+import dataTableManyColumnsSource from './_examples/DataTableManyColumns.vue?raw';
 import DataTableMergedCells from './_examples/DataTableMergedCells.vue';
 import dataTableMergedCellsSource from './_examples/DataTableMergedCells.vue?raw';
 import DataTablePaginationVariants from './_examples/DataTablePaginationVariants.vue';
@@ -127,6 +129,11 @@ export const Cards: Story = {
 export const PinnedColumns: Story = {
 	parameters: example(dataTablePinnedColumnsSource),
 	render: render({ DataTablePinnedColumns }, `<DataTablePinnedColumns />`),
+};
+
+export const ManyColumns: Story = {
+	parameters: example(dataTableManyColumnsSource),
+	render: render({ DataTableManyColumns }, `<DataTableManyColumns />`),
 };
 
 export const ColumnResizing: Story = {

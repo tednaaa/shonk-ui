@@ -51,6 +51,7 @@ export const en: ShonkLocale = {
 		columnToggleHideAllButtonText: 'Hide all',
 		columnToggleVisibleCountText: (visible, total) => `${visible} of ${total}`,
 		columnToggleCardsButtonText: 'Fields',
+		columnTogglePinnedHeading: 'Pinned',
 		sortButtonText: 'Sort',
 		sortDescription: 'Tap a field to sort by it, tap it again to flip the order.',
 		sortOrderLabel: 'Sort order',

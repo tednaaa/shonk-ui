@@ -49,6 +49,7 @@ export interface ShonkLocale {
 		columnToggleHideAllButtonText: string;
 		columnToggleVisibleCountText: (visible: number, total: number) => string;
 		columnToggleCardsButtonText: string;
+		columnTogglePinnedHeading: string;
 		sortButtonText: string;
 		sortDescription: string;
 		sortOrderLabel: string;

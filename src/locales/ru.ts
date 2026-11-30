@@ -57,6 +57,7 @@ export const ru: ShonkLocale = {
 		columnToggleHideAllButtonText: 'Скрыть все',
 		columnToggleVisibleCountText: (visible, total) => `${visible} из ${total}`,
 		columnToggleCardsButtonText: 'Поля',
+		columnTogglePinnedHeading: 'Закреплённые',
 		sortButtonText: 'Сортировка',
 		sortDescription: 'Нажмите поле, чтобы отсортировать по нему. Повторное нажатие меняет направление.',
 		sortOrderLabel: 'Порядок сортировки',
