@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.21.0 (2026-11-30)
+
+- fix(data-table): keep room beside pinned columns [`022f6165`](https://github.com/tednaaa/shonk-ui/commit/022f6165bb2e379fd553366c73efdc641a2e0e5c)
+- feat(data-table): pin columns from menu [`b743284a`](https://github.com/tednaaa/shonk-ui/commit/b743284ae1ed87ba77b37ce65d0a7cac38a3ee08)
+
 ## v0.20.0 (2026-11-30)
 
 - feat(data-table): pin columns from header [`5ec7efb0`](https://github.com/tednaaa/shonk-ui/commit/5ec7efb00cb9b4bfcbf8bc9142f484fca544f2ae)
