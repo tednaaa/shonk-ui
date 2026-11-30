@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.20.0 (2026-11-30)
+
+- feat(data-table): pin columns from header [`5ec7efb0`](https://github.com/tednaaa/shonk-ui/commit/5ec7efb00cb9b4bfcbf8bc9142f484fca544f2ae)
+
 ## v0.19.0 (2026-11-20)
 
 - feat(filtered-search): name key from editor [`fc0df067`](https://github.com/tednaaa/shonk-ui/commit/fc0df067999446b9426b816a579f0a7951afb0e4)
