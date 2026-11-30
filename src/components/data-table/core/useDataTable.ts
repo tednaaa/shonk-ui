@@ -1,6 +1,6 @@
 import type { ExpandedState } from '@tanstack/vue-table';
 import type { MaybeRefOrGetter, Ref } from 'vue';
-import type { DataTableColumn, DataTableColumnSizingState, DataTableColumnVisibilityState, DataTableExpandedState, DataTableInstance, DataTablePaginationState, DataTableRowPinningState, DataTableRowSelectionState, DataTableSortingState } from '../types';
+import type { DataTableColumn, DataTableColumnPinningState, DataTableColumnSizingState, DataTableColumnVisibilityState, DataTableExpandedState, DataTableInstance, DataTablePaginationState, DataTableRowPinningState, DataTableRowSelectionState, DataTableSortingState } from '../types';
 import { functionalUpdate, useTable } from '@tanstack/vue-table';
 import { computed, ref, toValue } from 'vue';
 import { defaultCardFieldLimit } from '../cards/cards';
@@ -8,7 +8,7 @@ import { findStoredCardVisibility } from '../column-visibility/useStoredColumnVi
 import { syncSelectedRows } from '../row-selection/selectedRows';
 import { features } from './features';
 import { createDataTableInstance } from './instance';
-import { toColumnDefs, toColumnPinning, toExportValues } from './toColumnDefs';
+import { pinnableColumnIds, toColumnDefs, toColumnPinning, toExportValues } from './toColumnDefs';
 
 export interface UseDataTableOptions<TData extends object> {
 	data: MaybeRefOrGetter<readonly TData[]>;
@@ -28,6 +28,8 @@ export interface UseDataTableOptions<TData extends object> {
 	expanded?: Ref<DataTableExpandedState>;
 	getRowCanExpand?: (row: TData) => boolean;
 	rowPinning?: Ref<DataTableRowPinningState>;
+	pinnable?: boolean;
+	columnPinning?: Ref<DataTableColumnPinningState>;
 }
 
 export function useDataTable<TData extends object>(options: UseDataTableOptions<TData>): DataTableInstance<TData> {
@@ -40,7 +42,8 @@ export function useDataTable<TData extends object>(options: UseDataTableOptions<
 	const columnSizing = options.columnSizing ?? ref<DataTableColumnSizingState>({});
 	const expanded = options.expanded ?? ref<DataTableExpandedState>({});
 	const rowPinning = options.rowPinning ?? ref<DataTableRowPinningState>({ top: [], bottom: [] });
-	const columnPinning = computed(() => toColumnPinning(toValue(options.columns)));
+	const pinnedByUser = options.columnPinning ?? ref<DataTableColumnPinningState>([]);
+	const columnPinning = computed(() => toColumnPinning(toValue(options.columns), pinnedByUser.value));
 
 	const getRowId = options.getRowId ?? ((row: TData, index: number) => String(index));
 
@@ -89,6 +92,11 @@ export function useDataTable<TData extends object>(options: UseDataTableOptions<
 		onColumnSizingChange: (updater) => {
 			columnSizing.value = functionalUpdate(updater, columnSizing.value);
 		},
+		onColumnPinningChange: (updater) => {
+			const pinnableIds = pinnableColumnIds(toValue(options.columns));
+
+			pinnedByUser.value = functionalUpdate(updater, columnPinning.value).start.filter(id => pinnableIds.includes(id));
+		},
 		onExpandedChange: (updater) => {
 			expanded.value = toExpandedState(functionalUpdate(updater, expanded.value));
 		},
@@ -101,6 +109,7 @@ export function useDataTable<TData extends object>(options: UseDataTableOptions<
 		getRowCanExpand: row => getRowCanExpand?.(row.original) ?? true,
 		enableColumnResizing: options.columnSizing !== undefined,
 		columnResizeMode: 'onChange',
+		enableColumnPinning: options.pinnable ?? false,
 		autoResetExpanded: false,
 		keepPinnedRows: true,
 	});

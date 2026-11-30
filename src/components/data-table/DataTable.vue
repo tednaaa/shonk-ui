@@ -12,6 +12,7 @@ import DataTableCards from './cards/DataTableCards.vue';
 import { useColumnSizing } from './column-sizing/columnSizing';
 import { unwrapCards, unwrapDataTable } from './core/instance';
 import { useColumnPinning } from './pinning/columnPinning';
+import { useColumnReorder } from './pinning/columnReorder';
 import { useRowPinning } from './pinning/rowPinning';
 import DataTableBody from './table/DataTableBody.vue';
 import DataTableFooter from './table/DataTableFooter.vue';
@@ -66,6 +67,7 @@ onBeforeUnmount(() => {
 const { enabled: resizable, columns: sizedColumns, tableAttrs, fixedColumnWidth } = useColumnSizing(kitTable);
 
 useColumnPinning(kitTable, fixedColumnWidth);
+useColumnReorder(kitTable);
 useRowPinning();
 
 const scrollTable = useTemplateRef('scrollTable');

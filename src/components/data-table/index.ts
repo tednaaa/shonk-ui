@@ -14,6 +14,7 @@ export type { UseDataTableExportOptions } from './export/useDataTableExport';
 export { default as DataTablePagination } from './pagination/DataTablePagination.vue';
 export { default as DataTablePaginationPages } from './pagination/DataTablePaginationPages.vue';
 export { default as DataTablePaginationPageSizeSelect } from './pagination/DataTablePaginationPageSizeSelect.vue';
+export { useStoredColumnPinning } from './pinning/useStoredColumnPinning';
 export { expandColumn } from './row-expansion/expandColumn';
 export { selectColumn } from './row-selection/selectColumn';
 export type {
@@ -23,6 +24,8 @@ export type {
 	DataTableCardsBreakpoint,
 	DataTableCellContext,
 	DataTableColumn,
+	DataTableColumnAlign,
+	DataTableColumnPinningState,
 	DataTableColumnSizingState,
 	DataTableColumnSort,
 	DataTableColumnVisibilityState,

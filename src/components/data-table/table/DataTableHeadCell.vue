@@ -10,6 +10,8 @@ import { injectDataTableColumnSizing } from '../column-sizing/columnSizing';
 import DataTableResizeHandle from '../column-sizing/DataTableResizeHandle.vue';
 import { isInteractiveClick } from '../core/isInteractiveClick';
 import { injectDataTableColumnPinning, usePinnedColumnWidth } from '../pinning/columnPinning';
+import { useReorderableHeadCell } from '../pinning/columnReorder';
+import DataTablePinColumnButton from '../pinning/DataTablePinColumnButton.vue';
 import DataTableCellContent from './DataTableCellContent.vue';
 
 const props = defineProps<{
@@ -46,6 +48,15 @@ const headCell = useTemplateRef('headCell');
 
 usePinnedColumnWidth(() => props.header.column, headCell);
 
+const { dropSide, reorderAttrs } = useReorderableHeadCell(() => props.header.column, headCell);
+
+const cellAttrs = computed(() => ({ ...pinnedCell.value, ...reorderAttrs.value }));
+
+const dropIndicatorClass = computed(() => cn(
+	'pointer-events-none absolute inset-y-0 z-2 w-0.5 bg-primary',
+	dropSide.value === 'start' ? 'inset-s-0' : 'inset-e-0',
+));
+
 if (props.header.column.columns.length === 0)
 	registerHeadCell(props.header.column.id, headCell);
 
@@ -53,13 +64,25 @@ const resizable = computed(() => props.header.column.columns.length === 0 && pro
 
 const labelStyle = computed(() => resizable.value ? contentStyle(props.header.column.id) : undefined);
 
-const headCellClass = computed(() => cn(
-	'shadow-[inset_0_-1px_0_var(--border)]',
-	resizable.value && !pinnedCell.value && 'relative',
-	props.header.column.columnDef.meta?.headerClass,
+const pinnable = computed(() => props.header.column.columns.length === 0 && props.header.column.getCanPin());
+
+const pinLabel = computed(() => props.header.column.columnDef.meta?.label ?? label.value);
+
+const pinRowClass = computed(() => cn(
+	'flex w-full items-center justify-between gap-1.5',
+	props.header.column.columnDef.meta?.align === 'end' && 'flex-row-reverse',
 ));
 
 const sortable = computed(() => props.header.column.getCanSort());
+
+const headCellClass = computed(() => cn(
+	'shadow-[inset_0_-1px_0_var(--border)]',
+	pinnable.value && 'group/head-cell',
+	reorderAttrs.value.draggable && 'select-none',
+	reorderAttrs.value.draggable && !sortable.value && 'cursor-grab active:cursor-grabbing',
+	resizable.value && !pinnedCell.value && 'relative',
+	props.header.column.columnDef.meta?.headerClass,
+));
 
 const direction = computed(() => props.header.column.getIsSorted());
 
@@ -99,34 +122,46 @@ function handleClick(event: MouseEvent) {
 		:aria-sort="direction ? ariaSortByDirection[direction] : 'none'"
 		tabindex="0"
 		:class="cn('cursor-pointer outline-none select-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset', headCellClass)"
-		v-bind="pinnedCell"
+		v-bind="cellAttrs"
 		@mousedown="handleMouseDown"
 		@click="handleClick"
 		@keydown.enter.self.prevent="toggleSorting"
 		@keydown.space.self.prevent="toggleSorting"
 	>
 		<span
-			class="inline-flex max-w-full items-center gap-1.5"
+			v-if="dropSide"
+			aria-hidden="true"
+			:class="dropIndicatorClass"
+		/>
+		<span
+			:class="cn('max-w-full', pinnable ? pinRowClass : 'inline-flex')"
 			:style="labelStyle"
 		>
-			<span :class="resizable && 'truncate'">
-				<slot
-					:name="`header-${header.column.id}`"
-					:label="label"
+			<span class="inline-flex max-w-full min-w-0 items-center gap-1.5">
+				<span :class="resizable && 'truncate'">
+					<slot
+						:name="`header-${header.column.id}`"
+						:label="label"
+					>
+						<FlexRender :header="header" />
+					</slot>
+				</span>
+				<span
+					aria-hidden="true"
+					:class="cn('inline-flex shrink-0 items-center gap-0.5 text-xs tabular-nums', direction ? 'text-foreground' : 'text-muted-foreground')"
 				>
-					<FlexRender :header="header" />
-				</slot>
+					<component
+						:is="direction ? sortIconByDirection[direction] : ArrowUpDownIcon"
+						class="size-3.5"
+					/>
+					{{ sortPosition }}
+				</span>
 			</span>
-			<span
-				aria-hidden="true"
-				:class="cn('inline-flex shrink-0 items-center gap-0.5 text-xs tabular-nums', direction ? 'text-foreground' : 'text-muted-foreground')"
-			>
-				<component
-					:is="direction ? sortIconByDirection[direction] : ArrowUpDownIcon"
-					class="size-3.5"
-				/>
-				{{ sortPosition }}
-			</span>
+			<DataTablePinColumnButton
+				v-if="pinnable"
+				:column="header.column"
+				:label="pinLabel"
+			/>
 		</span>
 		<DataTableResizeHandle
 			v-if="resizable"
@@ -140,9 +175,34 @@ function handleClick(event: MouseEvent) {
 		:colspan="header.colSpan"
 		:rowspan="header.rowSpan"
 		:class="headCellClass"
-		v-bind="pinnedCell"
+		v-bind="cellAttrs"
 	>
-		<DataTableCellContent :column="header.column">
+		<span
+			v-if="dropSide"
+			aria-hidden="true"
+			:class="dropIndicatorClass"
+		/>
+		<span
+			v-if="pinnable"
+			:class="pinRowClass"
+		>
+			<DataTableCellContent :column="header.column">
+				<slot
+					:name="`header-${header.column.id}`"
+					:label="label"
+				>
+					<FlexRender :header="header" />
+				</slot>
+			</DataTableCellContent>
+			<DataTablePinColumnButton
+				:column="header.column"
+				:label="pinLabel"
+			/>
+		</span>
+		<DataTableCellContent
+			v-else
+			:column="header.column"
+		>
 			<slot
 				:name="`header-${header.column.id}`"
 				:label="label"

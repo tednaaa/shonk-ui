@@ -59,6 +59,7 @@ export const en: ShonkLocale = {
 		sortResetButtonText: 'Reset',
 		sortApplyButtonText: 'Apply',
 		sortRemoveLabel: column => `Remove sorting by ${column}`,
+		pinColumnLabel: column => `Pin column ${column}`,
 		sortedAscendingLabel: 'ascending',
 		sortedDescendingLabel: 'descending',
 		cardShowMoreText: count => `Show ${count} more`,

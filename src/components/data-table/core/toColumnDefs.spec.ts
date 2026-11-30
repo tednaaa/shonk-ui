@@ -117,6 +117,24 @@ describe('toColumnDefs', () => {
 		])).toEqual({ start: ['select', 'expand', 'name'], end: [] });
 	});
 
+	it('should pin the columns pinned by the user after the pinned ones, in the order they were pinned', () => {
+		expect(toColumnPinning([
+			{ accessorKey: 'name', pinned: true },
+			{ accessorKey: 'age' },
+			{ accessorKey: 'id' },
+		], ['id', 'age'])).toEqual({ start: ['name', 'id', 'age'], end: [] });
+	});
+
+	it('should pin the select column before a column pinned by the user', () => {
+		expect(toColumnPinning([selectColumn(), { accessorKey: 'name' }, { accessorKey: 'age' }], ['age']))
+			.toEqual({ start: ['select', 'age'], end: [] });
+	});
+
+	it('should skip user pins of columns the table no longer has, of pinned columns and of the select column', () => {
+		expect(toColumnPinning([selectColumn(), { accessorKey: 'name', pinned: true }], ['geo', 'name', 'select']))
+			.toEqual({ start: ['select', 'name'], end: [] });
+	});
+
 	it('should leave the select and expand columns unpinned without a pinned column after them', () => {
 		expect(toColumnPinning([selectColumn(), { accessorKey: 'name' }])).toEqual({ start: [], end: [] });
 		expect(toColumnPinning([{ accessorKey: 'name', pinned: true }, expandColumn()])).toEqual({ start: ['name'], end: [] });

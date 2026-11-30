@@ -73,7 +73,7 @@ function signed(value: number) {
 	return value > 0 ? `+${value}` : String(value);
 }
 
-const numeric = { class: 'text-right tabular-nums', headerClass: 'text-right' };
+const numeric = { align: 'end', class: 'tabular-nums' } as const;
 
 const columns: DataTableColumn<OperatorPlan>[] = [
 	{ accessorKey: 'operator', header: 'Operator', footer: 'Total', pinned: true, class: 'font-medium' },
@@ -103,13 +103,13 @@ const columns: DataTableColumn<OperatorPlan>[] = [
 	})),
 ];
 
-const table = useDataTable({ data: rows, columns, getRowId: operator => operator.id });
+const table = useDataTable({ data: rows, columns, getRowId: operator => operator.id, pinnable: true });
 </script>
 
 <template>
 	<div class="flex max-w-3xl flex-col gap-4">
 		<p class="text-sm text-muted-foreground">
-			Operator and plan stay in place while the table scrolls sideways, the headers and the totals stay while it scrolls down. The totals count the rows on the page.
+			Operator and plan stay in place while the table scrolls sideways, the headers and the totals stay while it scrolls down. The pin in any other header pins that column after them. The totals count the rows on the page.
 		</p>
 
 		<DataTable

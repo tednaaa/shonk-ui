@@ -57,6 +57,7 @@ export interface ShonkLocale {
 		sortResetButtonText: string;
 		sortApplyButtonText: string;
 		sortRemoveLabel: (column: string) => string;
+		pinColumnLabel: (column: string) => string;
 		sortedAscendingLabel: string;
 		sortedDescendingLabel: string;
 		cardShowMoreText: (count: number) => string;

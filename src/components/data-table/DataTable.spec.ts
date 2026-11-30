@@ -440,6 +440,91 @@ describe('dataTable', () => {
 			expect(wrapper.getElementByText('th', 'Details').attributes('style')).toBeUndefined();
 			expect(wrapper.getElementByText('th', 'Name').attributes('style')).toBe('inset-inline-start: 0px;');
 		});
+
+		describe('pinnable', () => {
+			const sortableColumns: DataTableColumn<Person>[] = [
+				{ accessorKey: 'name', header: 'Name', pinned: true },
+				{ accessorKey: 'age', header: 'Age', sortable: true },
+				{ id: 'code', accessorKey: 'id', header: 'Code' },
+			];
+
+			function pinButton(wrapper: ReturnType<typeof mountTable>, header: string) {
+				return wrapper.get(`button[aria-label="Pin column ${header}"]`);
+			}
+
+			function headers(wrapper: ReturnType<typeof mountTable>) {
+				return wrapper.findAll('th').map(header => header.text());
+			}
+
+			it('should pin a column from its header without sorting by it, and unpin it back', async () => {
+				const columnPinning = ref<string[]>([]);
+				const wrapper = await mountPinnedTable({ columns: sortableColumns, tableOptions: { pinnable: true, columnPinning } });
+
+				await pinButton(wrapper, 'Code').trigger('click');
+				await flushPromises();
+
+				expect(headers(wrapper)).toEqual(['Name', 'Code', 'Age']);
+				expect(pinButton(wrapper, 'Code').attributes('aria-pressed')).toBe('true');
+				expect(isPinnedEdge(wrapper.getElementByText('th', 'Code'))).toBe(true);
+				expect(columnPinning.value).toEqual(['code']);
+
+				await pinButton(wrapper, 'Age').trigger('click');
+				await pinButton(wrapper, 'Code').trigger('click');
+				await flushPromises();
+
+				expect(headers(wrapper)).toEqual(['Name', 'Age', 'Code']);
+				expect(wrapper.getElementByText('th', 'Age').attributes('aria-sort')).toBe('none');
+				expect(columnPinning.value).toEqual(['age']);
+			});
+
+			it('should offer no pin button on a column pinned in its definition or on a table that is not pinnable', async () => {
+				const pinnable = await mountPinnedTable({ columns: sortableColumns, tableOptions: { pinnable: true } });
+				const fixed = await mountPinnedTable({ columns: sortableColumns });
+
+				expect(pinnable.find('button[aria-label="Pin column Name"]').exists()).toBe(false);
+				expect(fixed.findAll('th button')).toHaveLength(0);
+			});
+
+			async function mountWithUserPins() {
+				const columnPinning = ref<string[]>(['age', 'code']);
+				const wrapper = await mountPinnedTable({ columns: sortableColumns, tableOptions: { pinnable: true, columnPinning } });
+
+				return { wrapper, columnPinning };
+			}
+
+			it('should let only the columns pinned from their header be dragged', async () => {
+				const { wrapper, columnPinning } = await mountWithUserPins();
+
+				columnPinning.value = ['age'];
+				await flushPromises();
+
+				expect(wrapper.findAll('th').map(header => header.attributes('draggable'))).toEqual([undefined, 'true', undefined]);
+			});
+
+			it('should put a dragged pinned column after the pinned column it is dropped on', async () => {
+				const { wrapper, columnPinning } = await mountWithUserPins();
+
+				await wrapper.getElementByText('th', 'Age').trigger('dragstart');
+				await wrapper.getElementByText('th', 'Code').trigger('dragover');
+				await wrapper.getElementByText('th', 'Code').trigger('drop');
+				await flushPromises();
+
+				expect(headers(wrapper)).toEqual(['Name', 'Code', 'Age']);
+				expect(columnPinning.value).toEqual(['code', 'age']);
+			});
+
+			it('should move a pinned column with Alt and the arrows but not past the columns pinned in code', async () => {
+				const { wrapper, columnPinning } = await mountWithUserPins();
+
+				await wrapper.getElementByText('th', 'Code').trigger('keydown', { key: 'ArrowLeft', altKey: true });
+				await flushPromises();
+				await wrapper.getElementByText('th', 'Code').trigger('keydown', { key: 'ArrowLeft', altKey: true });
+				await flushPromises();
+
+				expect(headers(wrapper)).toEqual(['Name', 'Code', 'Age']);
+				expect(columnPinning.value).toEqual(['code', 'age']);
+			});
+		});
 	});
 
 	describe('column resizing', () => {

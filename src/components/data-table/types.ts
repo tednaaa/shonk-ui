@@ -35,6 +35,7 @@ interface DataTableColumnBase<TData> {
 	footer?: string | ((context: DataTableFooterContext<TData>) => VNodeChild);
 	hideable?: boolean;
 	pinned?: boolean;
+	align?: DataTableColumnAlign;
 	size?: number;
 	minSize?: number;
 	maxSize?: number;
@@ -88,6 +89,7 @@ export interface DataTableGroupColumn<TData> {
 	footer?: undefined;
 	hideable?: undefined;
 	pinned?: undefined;
+	align?: undefined;
 	size?: undefined;
 	minSize?: undefined;
 	maxSize?: undefined;
@@ -111,6 +113,7 @@ export interface DataTableSelectColumn {
 	footer?: undefined;
 	hideable?: undefined;
 	pinned?: undefined;
+	align?: undefined;
 	size?: undefined;
 	minSize?: undefined;
 	maxSize?: undefined;
@@ -133,6 +136,7 @@ export interface DataTableExpandColumn {
 	footer?: undefined;
 	hideable?: undefined;
 	pinned?: undefined;
+	align?: undefined;
 	size?: undefined;
 	minSize?: undefined;
 	maxSize?: undefined;
@@ -173,6 +177,10 @@ export type DataTableRowSelectionState = Record<string, true>;
 export type DataTableColumnVisibilityState = Record<string, boolean>;
 
 export type DataTableColumnSizingState = Record<string, number>;
+
+export type DataTableColumnPinningState = string[];
+
+export type DataTableColumnAlign = 'start' | 'end';
 
 export type DataTableExpandedState = Record<string, true>;
 

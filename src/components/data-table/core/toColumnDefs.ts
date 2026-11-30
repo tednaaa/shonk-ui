@@ -14,6 +14,7 @@ import type {
 } from '../types';
 import type { KitFeatures } from './features';
 import { h } from 'vue';
+import { cn } from '@/utils';
 import { getDisplayedRows } from '../pinning/rowPinning';
 import DataTableExpandAllRowsButton from '../row-expansion/DataTableExpandAllRowsButton.vue';
 import DataTableExpandRowButton from '../row-expansion/DataTableExpandRowButton.vue';
@@ -48,6 +49,7 @@ function toColumnDef<TData extends object>(column: AnyDataTableColumn<TData>): K
 			id: column.id,
 			enableHiding: false,
 			enableResizing: false,
+			enablePinning: false,
 			minSize: 0,
 			meta: { class: 'not-data-pinned:relative w-px', headerClass: 'not-data-pinned:relative w-px', card: 'select' },
 			header: ({ table }) => h(DataTableSelectPageRowsCheckbox<TData>, { table }),
@@ -60,6 +62,7 @@ function toColumnDef<TData extends object>(column: AnyDataTableColumn<TData>): K
 			id: column.id,
 			enableHiding: false,
 			enableResizing: false,
+			enablePinning: false,
 			minSize: 0,
 			meta: { class: 'w-px', headerClass: 'w-px', card: 'expand' },
 			header: ({ table }) => h(DataTableExpandAllRowsButton<TData>, { table }),
@@ -85,10 +88,18 @@ function toColumnDef<TData extends object>(column: AnyDataTableColumn<TData>): K
 		sortDescFirst: column.sortDescFirst,
 		enableHiding: column.hideable ?? true,
 		enableResizing: resizable,
+		enablePinning: !column.pinned,
 		size: column.size,
 		minSize: column.minSize ?? (resizable ? Math.min(defaultMinSize, column.size ?? defaultMinSize) : 0),
 		maxSize: column.maxSize,
-		meta: { label: column.label ?? column.header, class: column.class, headerClass: column.headerClass, sized: column.size !== undefined, card: column.card },
+		meta: {
+			label: column.label ?? column.header,
+			class: column.align === 'end' ? cn('text-end', column.class) : column.class,
+			headerClass: column.align === 'end' ? cn('text-end', column.headerClass) : column.headerClass,
+			sized: column.size !== undefined,
+			align: column.align,
+			card: column.card,
+		},
 	};
 
 	if (isAccessorKeyColumn(column)) {
@@ -150,24 +161,45 @@ function isAccessorKeyColumn<TData>(column: AnyDataTableColumn<TData>): column i
 	return column.accessorKey !== undefined;
 }
 
-export function toColumnPinning<TData extends object>(columns: readonly DataTableColumn<TData>[]): ColumnPinningState {
-	return { start: pinnedColumnIds(columns), end: [] };
+export function toColumnPinning<TData extends object>(
+	columns: readonly DataTableColumn<TData>[],
+	pinnedByUser: readonly string[] = [],
+): ColumnPinningState {
+	const pinnableIds = pinnableColumnIds(columns);
+	const userPinnedIds = pinnedByUser.filter(id => pinnableIds.includes(id));
+
+	return { start: [...pinnedColumnIds(columns, userPinnedIds), ...userPinnedIds], end: [] };
 }
 
-function pinnedColumnIds<TData extends object>(columns: readonly AnyDataTableColumn<TData>[]): string[] {
-	const lastPinnedIndex = columns.findLastIndex(column => columnPinnedIds(column).length > 0);
+function pinnedColumnIds<TData extends object>(columns: readonly AnyDataTableColumn<TData>[], userPinnedIds: readonly string[]): string[] {
+	const lastPinnedIndex = columns.findLastIndex(column =>
+		columnPinnedIds(column, userPinnedIds).length > 0 || leafIds(column).some(id => userPinnedIds.includes(id)));
 
 	return columns.flatMap((column, index) => {
 		if (column.kind !== undefined)
 			return index < lastPinnedIndex ? [column.id] : [];
 
-		return columnPinnedIds(column);
+		return columnPinnedIds(column, userPinnedIds);
 	});
 }
 
-function columnPinnedIds<TData extends object>(column: AnyDataTableColumn<TData>): string[] {
+export function pinnableColumnIds<TData extends object>(columns: readonly DataTableColumn<TData>[]): string[] {
+	return columns.flatMap(pinnableIds);
+}
+
+function pinnableIds<TData extends object>(column: AnyDataTableColumn<TData>): string[] {
 	if (column.columns)
-		return pinnedColumnIds(column.columns);
+		return pinnableColumnIds(column.columns);
+
+	if (column.kind !== undefined || column.pinned)
+		return [];
+
+	return [columnId(column)];
+}
+
+function columnPinnedIds<TData extends object>(column: AnyDataTableColumn<TData>, userPinnedIds: readonly string[]): string[] {
+	if (column.columns)
+		return pinnedColumnIds(column.columns, userPinnedIds);
 
 	if (!column.pinned)
 		return [];
