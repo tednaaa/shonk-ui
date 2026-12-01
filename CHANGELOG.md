@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.21.1 (2026-12-01)
+
+- fix(data-table): stop text bleeding by pinned columns [`9fa8564a`](https://github.com/tednaaa/shonk-ui/commit/9fa8564af76870b58b71b5d739bf229469463df5)
+
 ## v0.21.0 (2026-11-30)
 
 - fix(data-table): keep room beside pinned columns [`022f6165`](https://github.com/tednaaa/shonk-ui/commit/022f6165bb2e379fd553366c73efdc641a2e0e5c)
