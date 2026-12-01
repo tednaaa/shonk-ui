@@ -113,7 +113,7 @@ useInfiniteScroll(
 	>
 		<Table
 			ref="scrollTable"
-			table-container-class="min-h-0 flex-1"
+			table-container-class="min-h-0 flex-1 [clip-path:inset(0)]"
 			:class="tableAttrs?.class"
 			:table-style="tableAttrs?.style"
 			:aria-busy="loading || loadingMore"
